@@ -1,5 +1,5 @@
 import type { PluginBackendContext } from "learnharness-plugin-api";
-import { definition, instructions, practiceInstructions, problemDefinition, readTests } from "./contract.ts";
+import { definition, instructions, practiceInstructions, problemDefinition, readTests, gosQuestion, gosProblem } from "./contract.ts";
 import { runTests } from "./runner.ts";
 
 export function activate(ctx: PluginBackendContext): () => void {
@@ -30,8 +30,12 @@ export function activate(ctx: PluginBackendContext): () => void {
     },
   });
   const unregisterPracticeInstructions = ctx.registerInstructions({ agents: ["practice"], text: practiceInstructions });
+  const unregisterGoQuestion = ctx.registerQuestionType(gosQuestion);
+  const unregisterGoProblem = ctx.registerProblemType(gosProblem);
   const unregisterInstructions = ctx.registerInstructions({ agents: ["teacher"], text: instructions });
   return () => {
+    unregisterGoProblem();
+    unregisterGoQuestion();
     unregisterInstructions();
     unregisterPracticeInstructions();
     unregisterProblem();

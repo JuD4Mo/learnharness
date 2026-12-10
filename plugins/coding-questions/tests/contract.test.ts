@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Compile } from "typebox/compile";
 import type { PluginBackendContext, PluginQuestionTypeDefinition } from "learnharness-plugin-api";
 import { activate } from "../src/backend.ts";
-import { definition, instructions, practiceInstructions, problemDefinition, isReady, normalizeLineEndings, readTests } from "../src/contract.ts";
+import { definition, instructions, practiceInstructions, problemDefinition, gosQuestion, gosProblem, isReady, normalizeLineEndings, readTests } from "../src/contract.ts";
 import { findLanguage } from "../src/editor.ts";
 
 const question = Compile(definition.questionSchema);
@@ -28,14 +28,26 @@ test("teacher question and practice problem register separately with role-scoped
   assert.deepEqual(problemRest, problemDefinition);
   assert.equal(problemDefinition.tool.toolName, "coding_problem");
   assert.deepEqual(calls[2], { agents: ["practice"], text: practiceInstructions });
-  assert.deepEqual(calls[3], { agents: ["teacher"], text: instructions });
+  assert.deepEqual(calls[3], gosQuestion);
+  assert.deepEqual(calls[4], gosProblem);
+  assert.deepEqual(calls[5], { agents: ["teacher"], text: instructions });
   assert.equal(definition.teach.toolName, "coding_question");
   assert.equal("probe" in definition, false);
   assert.equal("execute" in definition, false);
   assert.equal(definition.showThinking, true);
   assert.equal("validateAnswer" in definition, false);
   cleanup();
-  assert.deepEqual(calls.slice(4), ["instructions disposed", "instructions disposed", "problem disposed", "question disposed"]);
+  assert.deepEqual(calls.slice(6), ["problem disposed", "question disposed", "instructions disposed", "instructions disposed", "problem disposed", "question disposed"]);
+});
+
+test("Go's lesson and practice exercises accept code without running a recipe", () => {
+  const payload = { language: "go", starterCode: "package main\n" };
+  assert.equal(Compile(gosQuestion.questionSchema).Check({ ...payload, modelSolution }), true);
+  const problem = Compile(gosProblem.problemSchema);
+  assert.equal(problem.Check(payload), true);
+  assert.equal(problem.Check({ ...payload, tests }), false);
+  assert.equal("gradeAnswer" in gosQuestion, false);
+  assert.equal("processSubmission" in gosProblem, false);
 });
 
 test("practice requires language and tests, shares the code schema and keeps the solution in host common fields", () => {

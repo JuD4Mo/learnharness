@@ -3,6 +3,7 @@ import type { CodingTests } from "./test-result.ts";
 
 export const QUESTION_TYPE_ID = "code";
 export const PROBLEM_TYPE_ID = "code";
+export const GOS_TYPE_ID = "gos-exercise";
 export type CodingPayload = {
   language: string;
   starterCode?: string;
@@ -79,6 +80,42 @@ export const problemDefinition = {
     additionalProperties: false,
   },
   submissionSchema: definition.answerSchema,
+} satisfies PluginProblemTypeDefinition;
+
+const gosPayload = {
+  type: "object",
+  properties: {
+    language: { type: "string", enum: ["go"] },
+    starterCode: { type: "string", maxLength: 16000, description: "A single Go file to implement, complete, or repair." },
+  },
+  required: ["language", "starterCode"],
+  additionalProperties: false,
+} as const;
+
+export const gosQuestion = {
+  ...definition,
+  id: GOS_TYPE_ID,
+  label: "Go's exercise",
+  questionSchema: {
+    ...gosPayload,
+    properties: { ...gosPayload.properties, modelSolution: definition.questionSchema.properties.modelSolution },
+    required: [...gosPayload.required, "modelSolution"],
+  },
+  teach: {
+    toolName: "gos_exercise",
+    description: "Offer a short single-file Go implementation, completion, or repair exercise when writing code reinforces the current lesson. Keep ordinary prediction and reasoning questions. Supply language 'go', starterCode, and a committed Markdown modelSolution. Review the submitted code and reasoning; there is no automatic test run.",
+  },
+} satisfies PluginQuestionTypeDefinition;
+
+export const gosProblem = {
+  ...problemDefinition,
+  id: GOS_TYPE_ID,
+  label: "Go's exercise",
+  problemSchema: gosPayload,
+  tool: {
+    toolName: "gos_practice",
+    description: "Pose a single-file Go implementation, completion, or repair exercise for repeated practice. Supply language 'go' and starterCode, and commit modelSolution in the host field. Review each attempt without automatic tests; use conclude when finished.",
+  },
 } satisfies PluginProblemTypeDefinition;
 
 /** Narrow the public plain-schema payload without relying on a TypeBox-only static brand. */

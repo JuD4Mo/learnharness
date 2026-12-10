@@ -1,5 +1,5 @@
 import type { PluginFrontendContext, PluginProblemRenderer, PluginQuestionRenderer } from "learnharness-plugin-api";
-import { QUESTION_TYPE_ID, PROBLEM_TYPE_ID, type CodingPayload, type CodingQuestionPayload } from "./contract.ts";
+import { QUESTION_TYPE_ID, PROBLEM_TYPE_ID, GOS_TYPE_ID, type CodingPayload, type CodingQuestionPayload } from "./contract.ts";
 import { mountAnswered, mountAnswerEditor, mountSubmissionEditor } from "./editor.ts";
 import { mountTestResult } from "./result-view.ts";
 import { mountModelSolution } from "./solution-view.ts";
@@ -16,7 +16,7 @@ function mountRecordedTests(container: HTMLElement, ctx: PluginFrontendContext, 
 }
 
 export function activate(ctx: PluginFrontendContext): () => void {
-  const unregisterQuestion = ctx.registerQuestionRenderer({
+  const question = {
     id: QUESTION_TYPE_ID,
     supportedContractVersions: [1],
     mountAnswerEditor,
@@ -41,8 +41,8 @@ export function activate(ctx: PluginFrontendContext): () => void {
         return dispose;
       } catch (error) { dispose(); throw error; }
     },
-  } satisfies PluginQuestionRenderer<CodingQuestionPayload, string>);
-  const unregisterProblem = ctx.registerProblemRenderer({
+  } satisfies PluginQuestionRenderer<CodingQuestionPayload, string>;
+  const problem = {
     id: PROBLEM_TYPE_ID,
     supportedContractVersions: [1],
     mountSubmissionEditor,
@@ -59,6 +59,10 @@ export function activate(ctx: PluginFrontendContext): () => void {
         return dispose;
       } catch (error) { dispose(); throw error; }
     },
-  } satisfies PluginProblemRenderer<CodingPayload, string>);
-  return () => { try { unregisterProblem(); } finally { unregisterQuestion(); } };
+  } satisfies PluginProblemRenderer<CodingPayload, string>;
+  const unregisterQuestion = ctx.registerQuestionRenderer(question);
+  const unregisterProblem = ctx.registerProblemRenderer(problem);
+  const unregisterGoQuestion = ctx.registerQuestionRenderer({ ...question, id: GOS_TYPE_ID });
+  const unregisterGoProblem = ctx.registerProblemRenderer({ ...problem, id: GOS_TYPE_ID });
+  return () => { unregisterGoProblem(); unregisterGoQuestion(); unregisterProblem(); unregisterQuestion(); };
 }
