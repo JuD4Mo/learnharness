@@ -5,6 +5,7 @@
 [API index](README.md) · [Question lifecycle](../plugin-question-contract.md)
 
 - [JsonValue](#jsonvalue)
+- [PluginExternalDelivery](#pluginexternaldelivery)
 - [PluginQuestionAnnotationRead](#pluginquestionannotationread)
 - [PluginQuestionAnswer](#pluginquestionanswer)
 - [PluginQuestionAnswerState](#pluginquestionanswerstate)
@@ -46,6 +47,20 @@ export type JsonValue = null | boolean | number | string | JsonValue[] | {
 ```ts
 [key: string]: JsonValue;
 ```
+
+## PluginExternalDelivery
+
+Public SDK type, exported as `PluginExternalDelivery`. Import with `import type`; the SDK has no runtime exports.
+
+```ts
+export type PluginExternalDelivery = (input: {
+    value: JsonValue;
+    thinking?: string;
+    focusOnSave?: boolean;
+}) => Promise<"saved" | "refused" | "uncertain">;
+```
+
+**Related types:** [JsonValue](plugin-questions.md#jsonvalue).
 
 ## PluginQuestionAnnotationRead
 
@@ -591,16 +606,18 @@ export interface PluginQuestionEditorProps<Q = JsonValue> extends PluginQuestion
     readonly active: boolean;
     readonly answer: PluginQuestionAnswerState;
     onChange(answer: PluginQuestionAnswerState): void;
+    readonly deliverExternal?: PluginExternalDelivery;
 }
 ```
 
-**Related types:** [JsonValue](plugin-questions.md#jsonvalue), [PluginQuestionAnswerState](plugin-questions.md#pluginquestionanswerstate), [PluginQuestionMountContext](plugin-questions.md#pluginquestionmountcontext).
+**Related types:** [JsonValue](plugin-questions.md#jsonvalue), [PluginExternalDelivery](plugin-questions.md#pluginexternaldelivery), [PluginQuestionAnswerState](plugin-questions.md#pluginquestionanswerstate), [PluginQuestionMountContext](plugin-questions.md#pluginquestionmountcontext).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
 - [active](#pluginquestioneditorprops-active)
 - [answer](#pluginquestioneditorprops-answer)
 - [onChange](#pluginquestioneditorprops-onchange)
+- [deliverExternal](#pluginquestioneditorprops-deliverexternal)
 
 ### PluginQuestionEditorProps active
 
@@ -627,6 +644,12 @@ onChange(answer: PluginQuestionAnswerState): void;
 | `answer` | `PluginQuestionAnswerState` |
 
 **Returns:** `void`.
+
+### PluginQuestionEditorProps deliverExternal
+
+```ts
+readonly deliverExternal?: PluginExternalDelivery;
+```
 
 ## PluginQuestionGradingContext
 

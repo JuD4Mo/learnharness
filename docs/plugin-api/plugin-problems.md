@@ -183,16 +183,18 @@ export interface PluginProblemEditorProps<Q = JsonValue> extends PluginProblemMo
     readonly active: boolean;
     readonly submission: PluginProblemSubmissionState;
     onChange(submission: PluginProblemSubmissionState): void;
+    readonly deliverExternal?: import("./plugin-questions.ts").PluginExternalDelivery;
 }
 ```
 
-**Related types:** [JsonValue](plugin-questions.md#jsonvalue), [PluginProblemMountContext](plugin-problems.md#pluginproblemmountcontext), [PluginProblemSubmissionState](plugin-problems.md#pluginproblemsubmissionstate).
+**Related types:** [JsonValue](plugin-questions.md#jsonvalue), [PluginExternalDelivery](plugin-questions.md#pluginexternaldelivery), [PluginProblemMountContext](plugin-problems.md#pluginproblemmountcontext), [PluginProblemSubmissionState](plugin-problems.md#pluginproblemsubmissionstate).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
 - [active](#pluginproblemeditorprops-active)
 - [submission](#pluginproblemeditorprops-submission)
 - [onChange](#pluginproblemeditorprops-onchange)
+- [deliverExternal](#pluginproblemeditorprops-deliverexternal)
 
 ### PluginProblemEditorProps active
 
@@ -217,6 +219,12 @@ onChange(submission: PluginProblemSubmissionState): void;
 | `submission` | `PluginProblemSubmissionState` |
 
 **Returns:** `void`.
+
+### PluginProblemEditorProps deliverExternal
+
+```ts
+readonly deliverExternal?: import("./plugin-questions.ts").PluginExternalDelivery;
+```
 
 ## PluginProblemInput
 

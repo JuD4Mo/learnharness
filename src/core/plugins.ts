@@ -139,6 +139,12 @@ export interface PluginTools {
 	 * than replacing host tools. Honor each tool execution's cancellation signal. */
 	create(context: PluginToolContext): AgentTool<any>[];
 }
+/** Controls whether a registered exercise type is offered for new poses. */
+export interface PluginPoseOptions {
+	/** Return true to offer the tool for new poses in this turn. Existing exercises stay resolvable. */
+	canPose(): boolean;
+}
+
 /** Backend activation scope, once per enabled plugin per server, not per window.
  * Trusted Node code must cooperate with cancellation; no forced process isolation. */
 export interface PluginBackendContext {
@@ -176,11 +182,11 @@ export interface PluginBackendContext {
 	/** Register a type in the host-owned native probe/teach lifecycle with optional
 	 * plugin validation/grading. Invalid/duplicate definitions throw; returned
 	 * unregister removes availability and aborts this definition's scope. */
-	registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>, options?: { canPose(): boolean }): () => void;
+	registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>, options?: PluginPoseOptions): () => void;
 	/** Register alternative practice poses sharing the native active-problem/conclude
 	 * lifecycle. Invalid/duplicate definitions throw; returned unregister removes
 	 * availability and aborts this definition's scope, not saved history. */
-	registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>, options?: { canPose(): boolean }): () => void;
+	registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>, options?: PluginPoseOptions): () => void;
 	/** Register a named operation for this plugin's frontend call bridge. Inputs and
 	 * results must be JSON-compatible; validate input in the handler. Invalid or
 	 * duplicate names throw. Returns unregister; this is not an arbitrary HTTP API. */

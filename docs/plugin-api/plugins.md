@@ -25,6 +25,7 @@
 - [PluginManifest](#pluginmanifest)
 - [PluginNotification](#pluginnotification)
 - [PluginPageActionContext](#pluginpageactioncontext)
+- [PluginPoseOptions](#pluginposeoptions)
 - [PluginRegisteredSidePanel](#pluginregisteredsidepanel)
 - [PluginSelection](#pluginselection)
 - [PluginSelectionAction](#pluginselectionaction)
@@ -270,8 +271,8 @@ export interface PluginBackendContext {
     createBackgroundTool<T extends TSchema>(context: PluginToolContext, definition: PluginBackgroundTool<T>): AgentTool<T>;
     registerInstructions(contribution: PluginInstructions): () => void;
     registerTools(contribution: PluginTools): () => void;
-    registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>): () => void;
-    registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>): () => void;
+    registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>, options?: PluginPoseOptions): () => void;
+    registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>, options?: PluginPoseOptions): () => void;
     handle(name: string, handler: (input: unknown) => unknown | Promise<unknown>): () => void;
     events: {
         on(listener: (event: ServerEvent) => void): () => void;
@@ -280,7 +281,7 @@ export interface PluginBackendContext {
 }
 ```
 
-**Related types:** [PluginAgentService](plugin-agents.md#pluginagentservice), [PluginBackgroundTool](plugin-workers.md#pluginbackgroundtool), [PluginCleanup](plugins.md#plugincleanup), [PluginInference](plugins.md#plugininference), [PluginInstructions](plugins.md#plugininstructions), [PluginLearningData](plugins.md#pluginlearningdata), [PluginManifest](plugins.md#pluginmanifest), [PluginProblemTypeDefinition](plugin-problems.md#pluginproblemtypedefinition), [PluginQuestionTypeDefinition](plugin-questions.md#pluginquestiontypedefinition), [PluginToolContext](plugins.md#plugintoolcontext), [PluginTools](plugins.md#plugintools), [PluginWorkerService](plugin-workers.md#pluginworkerservice), [ServerEvent](events.md#serverevent).
+**Related types:** [PluginAgentService](plugin-agents.md#pluginagentservice), [PluginBackgroundTool](plugin-workers.md#pluginbackgroundtool), [PluginCleanup](plugins.md#plugincleanup), [PluginInference](plugins.md#plugininference), [PluginInstructions](plugins.md#plugininstructions), [PluginLearningData](plugins.md#pluginlearningdata), [PluginManifest](plugins.md#pluginmanifest), [PluginPoseOptions](plugins.md#pluginposeoptions), [PluginProblemTypeDefinition](plugin-problems.md#pluginproblemtypedefinition), [PluginQuestionTypeDefinition](plugin-questions.md#pluginquestiontypedefinition), [PluginToolContext](plugins.md#plugintoolcontext), [PluginTools](plugins.md#plugintools), [PluginWorkerService](plugin-workers.md#pluginworkerservice), [ServerEvent](events.md#serverevent).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -437,12 +438,13 @@ plugin validation/grading. Invalid/duplicate definitions throw; returned
 unregister removes availability and aborts this definition's scope.
 
 ```ts
-registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>): () => void;
+registerQuestionType<Q extends TSchema, A extends TSchema>(definition: PluginQuestionTypeDefinition<Q, A>, options?: PluginPoseOptions): () => void;
 ```
 
 | Parameter | Type |
 | --- | --- |
 | `definition` | `PluginQuestionTypeDefinition<Q, A>` |
+| `options?` | `PluginPoseOptions` |
 
 **Returns:** `() => void`.
 
@@ -453,12 +455,13 @@ lifecycle. Invalid/duplicate definitions throw; returned unregister removes
 availability and aborts this definition's scope, not saved history.
 
 ```ts
-registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>): () => void;
+registerProblemType<Q extends TSchema, S extends TSchema>(definition: PluginProblemTypeDefinition<Q, S>, options?: PluginPoseOptions): () => void;
 ```
 
 | Parameter | Type |
 | --- | --- |
 | `definition` | `PluginProblemTypeDefinition<Q, S>` |
+| `options?` | `PluginPoseOptions` |
 
 **Returns:** `() => void`.
 
@@ -1887,6 +1890,32 @@ viewId: string;
 ```ts
 pathname: string;
 ```
+
+## PluginPoseOptions
+
+Public SDK type, exported as `PluginPoseOptions`. Import with `import type`; the SDK has no runtime exports.
+
+Controls whether a registered exercise type is offered for new poses.
+
+```ts
+export interface PluginPoseOptions {
+    canPose(): boolean;
+}
+```
+
+**Member index** (including nested object members; inherited members are defined in the linked base types):
+
+- [canPose](#pluginposeoptions-canpose)
+
+### PluginPoseOptions canPose
+
+Return true to offer the tool for new poses in this turn. Existing exercises stay resolvable.
+
+```ts
+canPose(): boolean;
+```
+
+**Returns:** `boolean`.
 
 ## PluginRegisteredSidePanel
 
