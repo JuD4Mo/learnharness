@@ -1,10 +1,7 @@
 const { createHash, randomBytes } = require("node:crypto");
 const { createServer } = require("node:http");
-const { spawn } = require("node:child_process");
-const path = require("node:path");
-const os = require("node:os");
 
-function createGosBridge({ launch = launchGos } = {}) {
+function createGosBridge({ launch }) {
 	const tickets = new Map();
 	const byToken = new Map();
 	let server, listening;
@@ -71,7 +68,10 @@ function createGosBridge({ launch = launchGos } = {}) {
 			}
 			const port = await listening;
 			let ticket = tickets.get(input.key);
-			if (ticket && ticket.owner !== owner) throw new Error("This exercise belongs to another window.");
+			if (ticket && ticket.owner !== owner) {
+				if (ticket.pending) throw new Error("Wait for the current delivery before reconnecting.");
+				ticket.owner = owner;
+			}
 			if (!ticket) {
 				if (tickets.size >= 256) throw new Error("Too many open exercise connections. Restart LearnHarness.");
 				const token = randomBytes(32).toString("hex");
@@ -92,28 +92,15 @@ function createGosBridge({ launch = launchGos } = {}) {
 		},
 		settle(owner, key, id, status) {
 			const ticket = tickets.get(key), attempt = ticket?.pending;
-			if (ticket?.owner !== owner || attempt?.id !== id || attempt.status !== "processing" ||
+			if (!ticket || ticket.owner !== owner || !attempt || attempt.id !== id || attempt.status !== "processing" ||
 				!["saved", "refused", "uncertain"].includes(status)) return false;
 			attempt.status = status;
 			ticket.pending = null;
 			if (status === "uncertain" || (status === "saved" && ticket.exercise.mode === "lesson")) ticket.closed = true;
 			return status === "saved" && ticket.exercise.mode === "lesson";
 		},
-		close() { server?.close(); server?.closeAllConnections(); },
+		close() { server?.close(); server?.closeAllConnections(); tickets.clear(); byToken.clear(); },
 	};
-}
-
-function launchGos(port, token) {
-	const executable = process.env.LH_GOS_PATH || path.join(os.homedir(), ".local/bin/gos");
-	if (!path.isAbsolute(executable)) throw new Error("LH_GOS_PATH must point to an absolute Go's executable path.");
-	// Pass only a scoped capability, never renderer-provided executable names or arguments.
-	const env = { ...process.env };
-	for (const key of Object.keys(env)) if (/^(APPIMAGE|APPDIR|ELECTRON_|LH_|LD_LIBRARY_PATH)/.test(key)) delete env[key];
-	return new Promise((resolve, reject) => {
-		const child = spawn(executable, ["--learnharness", String(port), token], { detached: true, stdio: "ignore", env });
-		child.once("error", () => reject(new Error("Go's was not found. Install it at ~/.local/bin/gos or set LH_GOS_PATH.")));
-		child.once("spawn", () => { child.unref(); resolve(); });
-	});
 }
 
 module.exports = { createGosBridge };

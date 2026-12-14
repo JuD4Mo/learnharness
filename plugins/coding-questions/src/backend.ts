@@ -30,8 +30,10 @@ export function activate(ctx: PluginBackendContext): () => void {
     },
   });
   const unregisterPracticeInstructions = ctx.registerInstructions({ agents: ["practice"], text: practiceInstructions });
-  const unregisterGoQuestion = ctx.registerQuestionType(gosQuestion);
-  const unregisterGoProblem = ctx.registerProblemType(gosProblem);
+  // Keep previously posed exercises readable and answerable under their original owner.
+  const historical = { canPose: () => false };
+  const unregisterGoQuestion = ctx.registerQuestionType(gosQuestion, historical);
+  const unregisterGoProblem = ctx.registerProblemType(gosProblem, historical);
   const unregisterInstructions = ctx.registerInstructions({ agents: ["teacher"], text: instructions });
   return () => {
     unregisterGoProblem();

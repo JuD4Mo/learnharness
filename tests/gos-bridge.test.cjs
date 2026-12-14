@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { createGosBridge } = require("../electron/gos-bridge.cjs");
+const { createGosBridge } = require("../plugins/gos-companion/src/bridge.cjs");
 
 test("Go's deliveries are scoped, consumed once, and acknowledged only on save", { skip: process.platform !== "linux" }, async (t) => {
 	let port, token;

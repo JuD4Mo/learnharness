@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "id": "gos-companion",
+  "name": "Go's for LearnHarness",
+  "version": "0.1.0",
+  "minAppVersion": "0.7.0",
+  "description": "Open Go exercises in Go's and submit them directly to your lesson or Practice. Requires compatible Linux desktop builds of Go's and LearnHarness.",
+  "main": "main.js",
+  "backend": "backend.cjs"
+}
