@@ -52,6 +52,17 @@ async function fixture(options: { missing?: boolean; available?: boolean; ready?
   return { state, draft, render, submit, get editorProps() { return editorProps; }, replaceRegistration(next?: ProblemRendererRegistration) { registration = next; } };
 }
 
+test("an external editor can deliver successive attempts through native Practice preparation", async () => {
+  const f = await fixture();
+  const deliver = f.editorProps.deliverExternal!;
+  assert.equal(await deliver({ value: "first attempt", thinking: "reason" }), "saved");
+  assert.equal(await deliver({ value: "second attempt" }), "saved");
+  assert.deepEqual(f.state.inputs, [
+    { type: "plugin-problem-submission", problemId: snapshot.problemId, occurrence, submission: "first attempt", thinking: "reason" },
+    { type: "plugin-problem-submission", problemId: snapshot.problemId, occurrence, submission: "second attempt", thinking: "original thinking" },
+  ]);
+});
+
 /** Match Chat's real runner reservation -> asynchronous dictation -> capture seam.
  * A synchronous prepare stub cannot expose the reservation's parent re-render. */
 async function preparingFixture() {

@@ -55,6 +55,7 @@ export interface PluginProblemEditorProps<Q = JsonValue> extends PluginProblemMo
   readonly active: boolean;
   readonly submission: PluginProblemSubmissionState;
   onChange(submission: PluginProblemSubmissionState): void;
+  readonly deliverExternal?: import("./plugin-questions.ts").PluginExternalDelivery;
 }
 export interface PluginProblemEditorHandle {
   update(props: { submission: PluginProblemSubmissionState; active: boolean }): void;

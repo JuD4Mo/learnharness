@@ -41,6 +41,7 @@ export interface PluginQuestionTypeDefinition<Q extends TSchema = TSchema, A ext
 	gradeAnswer?: (context: PluginQuestionGradingContext<Static<Q>, Static<A>>) => JsonValue | Promise<JsonValue>;
 }
 export type PluginQuestionAnswerState = { status: "empty" } | { status: "unready" | "ready"; value: JsonValue };
+export type PluginExternalDelivery = (input: { value: JsonValue; thinking?: string; focusOnSave?: boolean }) => Promise<"saved" | "refused" | "uncertain">;
 export interface PluginQuestionMountContext<Q = JsonValue> {
 	readonly input: PluginQuestionInput<Q>;
 	readonly chatId: string;
@@ -54,6 +55,7 @@ export interface PluginQuestionEditorProps<Q = JsonValue> extends PluginQuestion
 	readonly answer: PluginQuestionAnswerState;
 	/** Synchronous publication; stale mount publications are ignored by the host. */
 	onChange(answer: PluginQuestionAnswerState): void;
+	readonly deliverExternal?: PluginExternalDelivery;
 }
 export type PluginQuestionEditorKey = "Tab" | "Enter" | "Shift+Enter" | "Escape";
 export interface PluginQuestionEditorHandle {

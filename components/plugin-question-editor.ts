@@ -59,7 +59,9 @@ export function createQuestionEditorLease(options: {
 	failed(): void;
 }) {
 	return createEditorLease<PluginQuestionEditorProps, PluginQuestionEditorHandle>({ ...options,
-		props: (signal, onChange) => Object.freeze({ ...options.props, signal, onChange }),
+		props: (signal, onChange) => Object.freeze({ ...options.props, signal, onChange,
+			...(options.props.deliverExternal && { deliverExternal: (input: Parameters<NonNullable<PluginQuestionEditorProps["deliverExternal"]>>[0]) => signal.aborted ? Promise.resolve("refused" as const) : options.props.deliverExternal!(input) }),
+		}),
 		update: (handle, answer, active) => handle.update({ answer, active }),
 	});
 }
@@ -70,7 +72,9 @@ export function createProblemEditorLease(options: {
 	failed(): void;
 }) {
 	return createEditorLease<PluginProblemEditorProps, PluginProblemEditorHandle>({ ...options,
-		props: (signal, onChange) => Object.freeze({ ...options.props, signal, onChange }),
+		props: (signal, onChange) => Object.freeze({ ...options.props, signal, onChange,
+			...(options.props.deliverExternal && { deliverExternal: (input: Parameters<NonNullable<PluginProblemEditorProps["deliverExternal"]>>[0]) => signal.aborted ? Promise.resolve("refused" as const) : options.props.deliverExternal!(input) }),
+		}),
 		update: (handle, submission, active) => handle.update({ submission, active }),
 	});
 }

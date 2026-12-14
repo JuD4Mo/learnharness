@@ -195,6 +195,16 @@ export function createPluginHost(deps: PluginHostDependencies) {
 	const packages = new Map<string, Package>();
 	const questionControllers = new WeakMap<QuestionDefinition, AbortController>();
 	const problemControllers = new WeakMap<NativePluginProblemDefinition, AbortController>();
+	const poseGates = new WeakMap<object, () => boolean>();
+	const setPoseGate = (definition: object, options?: { canPose(): boolean }) => {
+		if (!options) return;
+		if (typeof options.canPose !== "function") throw new Error("Invalid plugin pose gate");
+		poseGates.set(definition, options.canPose.bind(options));
+	};
+	const canPose = (definition: object) => {
+		const gate = poseGates.get(definition);
+		return !gate || gate() === true;
+	};
 	let initialized = false, disposed = false;
 	let serial: Promise<unknown> = Promise.resolve();
 	let disposing: Promise<void> | undefined;
@@ -264,9 +274,10 @@ export function createPluginHost(deps: PluginHostDependencies) {
 						activation.tools.add(registered);
 						return () => { activation.tools.delete(registered); };
 					},
-					registerQuestionType(definition) {
+					registerQuestionType(definition, options) {
 						requireLive();
 						const registered = preparePluginQuestionType(definition);
+						setPoseGate(registered, options);
 						if (activation.questions.has(registered.id)) throw new Error(`Duplicate plugin question type: ${registered.id}`);
 						const controller = new AbortController();
 						questionControllers.set(registered, controller);
@@ -279,9 +290,10 @@ export function createPluginHost(deps: PluginHostDependencies) {
 							if (activation.ready && live(pkg, activation)) change();
 						};
 					},
-					registerProblemType(definition) {
+					registerProblemType(definition, options) {
 						requireLive();
 						const registered = preparePluginProblemType(definition);
+						setPoseGate(registered, options);
 						if (activation.problems.has(registered.id)) throw new Error(`Duplicate plugin problem type: ${registered.id}`);
 						const controller = new AbortController();
 						problemControllers.set(registered, controller);
@@ -461,7 +473,7 @@ export function createPluginHost(deps: PluginHostDependencies) {
 				const variant = turn.agent === "prober" ? "probe" : turn.agent === "teacher" ? "teach" : undefined;
 				if (variant) for (const definition of questions) {
 					const tool = definition[variant];
-					if (!tool) continue;
+					if (!tool || !canPose(definition)) continue;
 					if (names.has(tool.toolName) || packageNames.has(tool.toolName)) throw new Error(`Plugin tool name collision: ${tool.toolName}`);
 					validatePluginSchema(createPluginQuestionParameters(definition, variant));
 					packageNames.add(tool.toolName);
@@ -472,6 +484,7 @@ export function createPluginHost(deps: PluginHostDependencies) {
 				}
 				const problemTypes: NativePluginProblemContribution[] = [];
 				if (turn.agent === "practice") for (const definition of problems) {
+					if (!canPose(definition)) continue;
 					const tool = definition.tool;
 					if (names.has(tool.toolName) || packageNames.has(tool.toolName)) throw new Error(`Plugin tool name collision: ${tool.toolName}`);
 					validatePluginSchema(createPluginProblemParameters(definition));

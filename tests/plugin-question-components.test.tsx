@@ -79,6 +79,18 @@ async function fixture(options: { prepareSubmission?: PreparePluginQuestionSubmi
 	return { state, draft, render, delivery, mount, get registration() { return registration; }, replaceRegistration(next: QuestionRendererRegistration | undefined) { registration = next; }, commandSubmit, get editorProps() { return editorProps; }, get dictation() { return dictation; }, get socket() { return Socket.all.at(-1)!; } };
 }
 
+test("an external editor delivers to its exact question and sees the native acknowledgement", async () => {
+	const captured: ChatInput[] = [];
+	const f = await fixture({ thinking: true, deferPublication: true, prepareSubmission: async (capture, valid, accepted) => {
+		assert.equal(valid(), true); captured.push(capture()); accepted?.(); return true;
+	} });
+	const deliver = f.editorProps.deliverExternal!;
+	assert.equal(await deliver({ value: "package main\n", thinking: "reason" }), "saved");
+	assert.deepEqual(captured, [{ type: "plugin-question-answer", questionId: saved.questionId, occurrence: saved.occurrence, answer: "package main\n", thinking: "reason" }]);
+	f.replaceRegistration(undefined); await f.render();
+	assert.equal(await deliver({ value: "stale" }), "refused");
+});
+
 test("silent plugin preparation keeps its submit latch and current draft without adding progress controls", async () => {
 	const gate = deferred<void>(); let preparations = 0, captured: ChatInput | undefined;
 	const f = await fixture({ prepareSubmission: async (capture, valid) => {

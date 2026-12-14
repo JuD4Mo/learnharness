@@ -31,7 +31,6 @@ const { attachChatGPTChild, trustedSender, chatGPTControl } = require("./chatgpt
 const { createSubscriptions, loadSubscriptionSDK } = require("./subscriptions.cjs");
 const { attachSubscriptionChild, subscriptionControl } = require("./subscription-ipc.cjs");
 const { desktopAPIHeaders } = require("./desktop-api.cjs");
-const { createGosBridge } = require("./gos-bridge.cjs");
 const { openWebSubscriptionBrowser } = require("./web-subscription-browser.cjs");
 const { randomBytes } = require("node:crypto");
 const { spawn } = require("node:child_process");
@@ -746,20 +745,11 @@ async function main() {
 
 	// Renderer controls contain no token/URL/code operation. The separate server
 	// child is the only recipient of credential leases over inherited IPC.
-	const gosBridge = createGosBridge();
-	app.once("before-quit", () => gosBridge.close());
-	ipcMain.handle("lh:gos-exercise", async (event, command) => {
+	ipcMain.handle("lh:focus-window", (event) => {
 		const win = BrowserWindow.fromWebContents(event.sender);
 		if (!trustedAppWindows.has(win) || !trustedSender(event, new URL(url).origin, BrowserWindow)) throw new Error("Untrusted desktop request.");
-		switch (command?.op) {
-			case "open": return gosBridge.open(event.sender.id, command.exercise);
-			case "take": return gosBridge.take(event.sender.id, command.key);
-			case "settle":
-				if (gosBridge.settle(event.sender.id, command.key, command.id, command.status)) {
-					if (win.isMinimized()) win.restore();
-					win.show(); win.focus();
-				}
-		}
+		if (win.isMinimized()) win.restore();
+		win.show(); win.focus();
 	});
 
 	ipcMain.handle("lh:chatgpt:control", async (event, command) => {

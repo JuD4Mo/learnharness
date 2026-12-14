@@ -6,7 +6,8 @@ import { clonePluginQuestionJson, freezePluginQuestionValue, pluginQuestionOccur
 import { PracticeDock } from "./practice-dock";
 import type { PluginProblemDraft } from "./session-core";
 import type { ProblemRendererRegistration } from "./plugin-manager";
-import { createProblemEditorLease, type ProblemEditorLease } from "./plugin-question-editor";
+import { controlledPluginAnswer, createProblemEditorLease, type ProblemEditorLease } from "./plugin-question-editor";
+import { acknowledgeExternalDelivery } from "./plugin-external-delivery";
 import { ownPluginQuestionKeys } from "./plugin-question-keys";
 import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
@@ -58,7 +59,26 @@ export function PluginProblemDockContent(props: PluginProblemDockProps & { regis
     const container = editor.current.ownerDocument.createElement("div"); editor.current.append(container);
     const generation = createProblemEditorLease({
       props: { ...problemMountContext(snapshot, chatId, new AbortController().signal), submission: draft.submission,
-        active: expanded && ready && reconciliation === "ready", onChange() {} },
+        active: expanded && ready && reconciliation === "ready", onChange() {},
+        async deliverExternal(input) {
+          const valid = () => {
+            const now = current.current;
+            return lease.current === generation && generation.mounted && now.ready && now.available && now.expanded && !now.compactionRunning && now.reconciliation === "ready" && isInteractionScopeEligible(root.current, controller);
+          };
+          const before = current.current;
+          const prepare = before.prepareSubmission;
+          if (!prepare || before.preparing || latch.current || !valid()) return "refused";
+          latch.current = true;
+          try {
+            const value = controlledPluginAnswer({ status: "ready", value: input.value });
+            if (value.status !== "ready") return "refused";
+            return await acknowledgeExternalDelivery(accepted => prepare(() => ({
+              type: "plugin-problem-submission", problemId: snapshot.problemId, occurrence, submission: value.value,
+              thinking: input.thinking ?? current.current.draft.thinking,
+            }), valid, accepted), input.focusOnSave);
+          } finally { latch.current = false; }
+        },
+      },
       publish(value) { const now = current.current; if (now.key === key && now.registration === mountRegistration && now.available) draft.submission = value; },
       changed: render, failed: () => setFailed(true),
     });

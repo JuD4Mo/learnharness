@@ -13,10 +13,11 @@ import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
 import { useEnterSubmits } from "./enter-submits";
 import { ownPluginQuestionKeys, composingQuestionKey, pluginQuestionKeySuppressed } from "./plugin-question-keys";
-import { createQuestionEditorLease, type QuestionEditorLease } from "./plugin-question-editor";
+import { controlledPluginAnswer, createQuestionEditorLease, type QuestionEditorLease } from "./plugin-question-editor";
 import { PluginQuestionPresentation, questionMountContext } from "./plugin-question-slots";
 import type { PreparePluginQuestionSubmission } from "./plugin-submission-adapters";
 import { Button } from "./ui/button";
+import { acknowledgeExternalDelivery } from "./plugin-external-delivery";
 
 const keyOf = (snapshot: PluginQuestionSnapshot) => pluginQuestionOccurrenceKey(snapshot.occurrence);
 
@@ -48,6 +49,8 @@ export function PluginQuestionDockContent({ viewReader, snapshot, chatId, draft,
 	const latch = useRef(false);
 	const current = useRef({ snapshot, draft, expanded, reveal, ready, reconciliation, available, registration, failed });
 	current.current = { snapshot, draft, expanded, reveal, ready, reconciliation, available, registration, failed };
+	const externalPrepare = useRef(prepareSubmission);
+	externalPrepare.current = prepareSubmission;
 	useLayoutEffect(() => {
 		if (!viewReader) return;
 		const read = () => { const now = current.current; return { available: now.available && !!now.registration && !now.failed }; };
@@ -68,7 +71,26 @@ export function PluginQuestionDockContent({ viewReader, snapshot, chatId, draft,
 		const container = editor.current.ownerDocument.createElement("div");
 		editor.current.append(container);
 		const generation = createQuestionEditorLease({
-			props: { ...questionMountContext(snapshot, chatId, new AbortController().signal), answer: draft.answer, active: expanded && canonicalReady && ready && !reveal, onChange() {} },
+			props: { ...questionMountContext(snapshot, chatId, new AbortController().signal), answer: draft.answer, active: expanded && canonicalReady && ready && !reveal, onChange() {},
+				async deliverExternal(input) {
+					const valid = () => {
+						const now = current.current;
+						return lease.current === generation && generation.mounted && now.ready && now.available && now.expanded && !now.reveal && !now.failed && now.reconciliation === "ready" && isInteractionScopeEligible(root.current, controller);
+					};
+					const prepare = externalPrepare.current;
+					if (!prepare || latch.current || !valid()) return "refused";
+					latch.current = true;
+					try {
+						const value = controlledPluginAnswer({ status: "ready", value: input.value });
+						if (value.status !== "ready") return "refused";
+						return await acknowledgeExternalDelivery(accepted => prepare(() => ({
+							type: "plugin-question-answer", questionId: snapshot.questionId, occurrence: snapshot.occurrence, answer: value.value,
+							...(snapshot.showThinking ? { thinking: input.thinking ?? current.current.draft.thinking } : {}),
+							...(snapshot.variant === "teach" && snapshot.input.type === "check" ? { readingThinking: current.current.draft.readingThinking } : {}),
+						}), valid, accepted), input.focusOnSave);
+					} finally { latch.current = false; }
+				},
+			},
 			publish: answer => { const now = current.current; if (now.registration === registration && keyOf(now.snapshot) === key && now.available) draft.answer = answer; }, changed: render, failed: () => setFailed(true),
 		});
 		lease.current = generation;

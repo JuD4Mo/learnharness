@@ -73,7 +73,6 @@ import { ArrowRightIcon, DumbbellIcon, MessageCircleQuestionIcon, WaypointsIcon 
 import type { PlanBlockData } from "@/src/core";
 import { QuestionDock } from "@/components/question-dock";
 import { PluginQuestionDock } from "./plugin-question-dock";
-import { GosExercise } from "./gos-exercise";
 import { PluginQuestionPart } from "./plugin-question-part";
 import { pluginQuestionKeySuppressed, composingQuestionKey } from "./plugin-question-keys";
 import { capturePluginQuestionDismissal, confirmPluginQuestionDismissal, type PluginQuestionDismissalTarget } from "./plugin-question-dismissal";
@@ -795,7 +794,7 @@ export function Chat({
 			question: { questionId: original.questionId, occurrence: original.occurrence, pluginId: original.pluginId, typeId: original.typeId, contractVersion: original.contractVersion, label: original.label, variant: original.variant, showThinking: original.showThinking },
 		};
 	};
-	const preparePluginQuestion: PreparePluginQuestionSubmission = (capture, isCurrent) => {
+	const preparePluginQuestion: PreparePluginQuestionSubmission = (capture, isCurrent, onAccepted) => {
 		const target = pluginQuestionTarget();
 		if (!target || !pendingPlugin || busyRef.current || compacting) return Promise.resolve(false);
 		const original = pendingPlugin;
@@ -808,7 +807,7 @@ export function Chat({
 			attempt.deliver();
 			return send({ type: "plugin-question-answer", questionId: original.questionId, occurrence: original.occurrence, answer: prepared.answer as Extract<ChatInput, { type: "plugin-question-answer" }>["answer"],
 				...(original.showThinking ? { thinking: prepared.thinking.text } : {}), ...(requiresReveal ? { readingThinking: prepared.readingThinking.text } : {}), ...(images ? { images } : {}),
-			}, attempt.accepted, undefined, attempt.refused);
+			}, () => { attempt.accepted(); onAccepted?.(); }, undefined, attempt.refused);
 		});
 	};
 	const prepareText = (supplied?: string, openingAccepted?: () => void, beforePost?: (captured: string) => boolean) => {
@@ -2061,20 +2060,6 @@ export function Chat({
 					preparing={submissionRunner.occupied}
 					preparationStatus={<>
 						{preparationError && <p role="alert" className="px-4 py-2 text-sm text-destructive">{preparationError}</p>}
-						{pendingPlugin?.pluginId === "coding-questions" && pendingPlugin.typeId === "gos-exercise" && <GosExercise
-							key={pendingPlugin.questionId}
-							exercise={{ key: JSON.stringify([chatId, pendingPlugin.occurrence, pendingPlugin.questionId]), mode: "lesson", statement: pendingPlugin.input.question, starterCode: (pendingPlugin.input.payload as { starterCode: string }).starterCode }}
-							ready={!busy && !compacting && !submissionRunner.occupied && reconciliation === "ready" && pluginQuestionAvailability?.status === "available" && pluginQuestionAvailability.questionId === pendingPlugin.questionId}
-							submit={(a, settle) => send({ type: "plugin-question-answer", questionId: pendingPlugin.questionId, occurrence: pendingPlugin.occurrence, answer: a.code, thinking: a.thinking }, () => settle("saved"))}
-						/>}
-						{!pendingPlugin && activeProblem?.pluginProblem?.pluginId === "coding-questions" && activeProblem.pluginProblem.typeId === "gos-exercise" && activeProblemOccurrence && (() => {
-							const problem = activeProblem.pluginProblem;
-							return <GosExercise key={problem.problemId}
-								exercise={{ key: JSON.stringify([chatId, activeProblemOccurrence, problem.problemId]), mode: "practice", statement: problem.input.statement, starterCode: (problem.input.payload as { starterCode: string }).starterCode }}
-								ready={!busy && !compacting && !submissionRunner.occupied && reconciliation === "ready" && pluginProblemAvailability?.status === "available" && pluginProblemAvailability.problemId === problem.problemId}
-								submit={(a, settle) => send({ type: "plugin-problem-submission", problemId: problem.problemId, occurrence: activeProblemOccurrence, submission: a.code, thinking: a.thinking }, () => settle("saved"))}
-							/>;
-						})()}
 					</>}
 					pluginQuestion={pendingPlugin}
 					pluginDraft={pendingPlugin ? pluginQuestionDraft(pendingPlugin) : undefined}
