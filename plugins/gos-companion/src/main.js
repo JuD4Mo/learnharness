@@ -62,23 +62,41 @@ function showCode(container, value) {
   container.append(pre);
 }
 
-function settings(container, props, ctx) {
+function settings(container, signal, ctx) {
   const doc = container.ownerDocument;
+  const panel = doc.createElement("div"), actions = doc.createElement("div");
+  panel.className = "gos-companion-settings";
+  actions.className = "gos-companion-actions";
   const input = doc.createElement("input"), label = doc.createElement("label");
   const save = button(doc, "Save and check"), check = button(doc, "Check again");
-  const message = doc.createElement("p");
+  const message = doc.createElement("p"), detected = doc.createElement("code");
   message.setAttribute("role", "status");
-  input.placeholder = "Auto-detect Go's executable";
-  label.append("Go's executable path ", input);
-  container.append(label, save, check, message);
+  input.placeholder = "Leave blank to auto-detect";
+  input.spellcheck = false;
+  label.append("Go's executable path", input);
+  actions.append(save, check);
+  detected.hidden = true;
+  panel.append(label, actions, message, detected);
+  container.append(panel);
   async function refresh(operation, args) {
     save.disabled = check.disabled = true;
+    message.textContent = statuses.checking;
+    message.dataset.state = "checking";
+    detected.hidden = true;
     try {
       const result = await ctx.call(operation, args);
-      if (props.signal.aborted) return;
+      if (signal.aborted) return;
       input.value = result.executablePath;
-      message.textContent = `${statuses[result.state]}${result.detectedPath ? ` (${result.detectedPath})` : ""}`;
-    } catch (error) { if (!props.signal.aborted) message.textContent = error.message; }
+      message.textContent = statuses[result.state] ?? "Go's status is unavailable.";
+      message.dataset.state = result.state;
+      detected.textContent = result.detectedPath ?? "";
+      detected.hidden = !result.detectedPath;
+    } catch (error) {
+      if (!signal.aborted) {
+        message.textContent = error instanceof Error ? error.message : String(error);
+        message.dataset.state = "error";
+      }
+    }
     finally { save.disabled = check.disabled = false; }
   }
   check.onclick = () => { void refresh("status"); };
@@ -106,5 +124,5 @@ export function activate(ctx) {
     mountSubmissionEditor: (container, props) => mountEditor(container, props, ctx, "practice"),
     mountSubmitted: (container, props) => showCode(container, props.submission),
   }));
-  ctx.cleanup(ctx.registerSettings((container, props) => settings(container, props, ctx)));
+  ctx.cleanup(ctx.registerSettings((container, signal) => settings(container, signal, ctx)));
 }

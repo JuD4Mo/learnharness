@@ -1,0 +1,30 @@
+.gos-companion-settings {
+  display: grid;
+  gap: .75rem;
+  max-inline-size: 36rem;
+}
+
+.gos-companion-settings label {
+  display: grid;
+  gap: .4rem;
+  font-weight: 600;
+}
+
+.gos-companion-settings input,
+.gos-companion-settings button {
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: .45rem .75rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.gos-companion-settings input { min-inline-size: 0; inline-size: 100%; font-weight: 400; }
+.gos-companion-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.gos-companion-actions button:enabled { cursor: pointer; }
+.gos-companion-actions button:enabled:hover { background: var(--muted); }
+.gos-companion-actions button:disabled { opacity: .55; }
+.gos-companion-settings [role="status"] { color: var(--muted-foreground); }
+.gos-companion-settings [data-state="ready"] { color: var(--lh-success, var(--foreground)); }
+.gos-companion-settings [data-state="error"] { color: var(--destructive); }
+.gos-companion-settings code { overflow-wrap: anywhere; color: var(--muted-foreground); font-size: .875em; }
