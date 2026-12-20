@@ -8,6 +8,7 @@ interface PathBridge {
 	getPathForFile(file: unknown): string;
 	chooseAttachmentFolder(...args: unknown[]): Promise<string | null>;
 	expandWindow(minimumCssWidth?: number): void;
+	focusWindow(...args: unknown[]): Promise<void>;
 	[key: string]: unknown;
 }
 
@@ -77,7 +78,7 @@ describe("path-only preload bridge", () => {
 	it("keeps the explicit preload surface free of general Electron and filesystem APIs", () => {
 		const f = fixture(() => "");
 		assert.deepEqual(Object.keys(f.bridge).sort(), [
-			"chatgpt", "checkForUpdates", "chooseAttachmentFolder", "dismissStartupMessage", "expandWindow", "getPathForFile", "getUpdateState", "getZoom",
+			"chatgpt", "checkForUpdates", "chooseAttachmentFolder", "dismissStartupMessage", "expandWindow", "focusWindow", "getPathForFile", "getUpdateState", "getZoom",
 			"installUpdate", "onOpenSettings", "onUpdateStatus", "onZoom", "openPluginsFolder", "platform", "setAppearance", "subscriptions", "takeStartupMessage", "uiPreferences",
 		]);
 		assert.deepEqual(Object.keys(f.bridge.uiPreferences as object).sort(), ["read", "write"]);
@@ -86,6 +87,12 @@ describe("path-only preload bridge", () => {
 			assert.equal(Object.hasOwn(f.bridge, name), false, name);
 		}
 		assert.notEqual(f.bridge.getPathForFile, f.electron.webUtils.getPathForFile, "webUtils itself is not exposed");
+	});
+
+	it("invokes the fixed window-focus channel without forwarding renderer arguments", async () => {
+		const f = fixture(() => "");
+		await f.bridge.focusWindow("arbitrary-channel", 42);
+		assert.deepEqual(f.invoked, [["lh:focus-window"]]);
 	});
 
 	it("forwards only the optional CSS width on the existing desktop expansion channel", () => {
